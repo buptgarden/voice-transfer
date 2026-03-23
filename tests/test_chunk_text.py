@@ -1,6 +1,6 @@
 import pytest
 
-from voice_transfer.tts import chunk_text, synthesize_audio
+from voice_transfer.tts import chunk_text, preprocess_text, synthesize_audio
 
 
 def test_chunk_text_empty() -> None:
@@ -21,3 +21,8 @@ def test_chunk_text_splits_paragraphs() -> None:
 def test_synthesize_audio_rejects_empty() -> None:
     with pytest.raises(ValueError):
         synthesize_audio(object(), "", "af_heart")
+
+
+def test_preprocess_text_removes_bracketed_footnotes() -> None:
+    text = "Hello[8]\n\n[\n8\n]\nWorld¹"
+    assert preprocess_text(text) == "Hello\n\nWorld"

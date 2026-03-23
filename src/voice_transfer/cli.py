@@ -8,6 +8,7 @@ from voice_transfer.tts import (
     DEFAULT_SAMPLE_RATE,
     create_pipeline,
     iter_synthesize_audio,
+    preprocess_text,
     write_wav_stream,
 )
 from voice_transfer.web import extract_text_from_url
@@ -36,6 +37,7 @@ def _synthesize_to_wav(
     max_chars: int,
     quiet: bool,
 ) -> Path:
+    text = preprocess_text(text)
     total_written_chunks = 0
 
     def audio_iter():
@@ -90,17 +92,19 @@ def _run_url(args: argparse.Namespace) -> int:
     page = extract_text_from_url(args.url, insecure=bool(args.insecure))
     _print_progress("Extracting readable text: done", quiet=bool(args.quiet))
 
+    cleaned_text = preprocess_text(page.text)
+
     if not bool(args.no_save_text):
         text_path = (
             Path(args.save_text) if args.save_text else Path(args.output).with_suffix(".txt")
         )
         text_path.parent.mkdir(parents=True, exist_ok=True)
-        text_path.write_text(page.text, encoding="utf-8")
+        text_path.write_text(cleaned_text, encoding="utf-8")
         _print_progress(f"Saved extracted text: {text_path}", quiet=bool(args.quiet))
 
     out = _synthesize_to_wav(
         pipeline=pipeline,
-        text=page.text,
+        text=cleaned_text,
         voice=args.voice,
         output_path=args.output,
         max_chars=args.max_chars,

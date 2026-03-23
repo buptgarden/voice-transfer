@@ -58,8 +58,23 @@ def create_pipeline(lang_code: str) -> Any:
     return KPipeline(lang_code=lang_code, repo_id="hexgrad/Kokoro-82M")
 
 
+_SUPERSCRIPT_DIGITS_RE = re.compile(r"[\u00B9\u00B2\u00B3\u2070-\u2079]+")
+_BRACKETED_NUMBER_RE = re.compile(r"\[\s*\d+\s*\]")
+_BRACKET_NUMBER_BLOCK_RE = re.compile(r"(?m)^\[\s*\n\s*\d+\s*\n\]\s*$\n?")
+
+
+def preprocess_text(text: str) -> str:
+    normalized = text.replace("\r\n", "\n").replace("\r", "\n")
+    normalized = _BRACKET_NUMBER_BLOCK_RE.sub("", normalized)
+    normalized = _BRACKETED_NUMBER_RE.sub("", normalized)
+    normalized = _SUPERSCRIPT_DIGITS_RE.sub("", normalized)
+    normalized = re.sub(r"\n{3,}", "\n\n", normalized)
+    return normalized.strip()
+
+
 def chunk_text(text: str, max_chars: int) -> list[str]:
-    normalized = "\n".join(line.rstrip() for line in text.splitlines()).strip()
+    normalized = preprocess_text(text)
+    normalized = "\n".join(line.rstrip() for line in normalized.splitlines()).strip()
     if not normalized:
         return []
 
