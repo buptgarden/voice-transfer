@@ -12,6 +12,7 @@ from voice_transfer.tts import (
     write_wav_stream,
 )
 from voice_transfer.web import extract_text_from_url
+from voice_transfer.youtube import SUPPORTED_FORMATS, download_audio
 
 
 def _read_text_from_args(text: str | None, file_path: str | None) -> str:
@@ -114,6 +115,32 @@ def _run_url(args: argparse.Namespace) -> int:
     return 0
 
 
+def _run_video(args: argparse.Namespace) -> int:
+    quiet = bool(args.quiet)
+    _print_progress(f"Fetching audio: {args.url}", quiet=quiet)
+
+    def hook(status: dict) -> None:
+        phase = status.get("status")
+        if phase == "downloading":
+            pct = status.get("_percent_str", "").strip()
+            speed = status.get("_speed_str", "").strip()
+            if pct:
+                _print_progress(f"Downloading: {pct} {speed}".rstrip(), quiet=quiet)
+        elif phase == "finished":
+            _print_progress("Downloading: done, extracting audio…", quiet=quiet)
+
+    out = download_audio(
+        args.url,
+        args.output,
+        audio_format=args.audio_format,
+        audio_quality=args.quality,
+        quiet=quiet,
+        progress_hook=hook,
+    )
+    print(str(out))
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="voice-transfer")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -160,6 +187,27 @@ def build_parser() -> argparse.ArgumentParser:
         help="Max characters per chunk before splitting",
     )
     p_url.set_defaults(func=_run_url)
+
+    p_yt = sub.add_parser(
+        "video",
+        help="Download audio track from a video URL (YouTube, Bilibili, and 1800+ yt-dlp sites)",
+    )
+    p_yt.add_argument("url", help="Video URL")
+    p_yt.add_argument("--output", default="audio.mp3", help="Output audio path")
+    p_yt.add_argument(
+        "--format",
+        dest="audio_format",
+        default="mp3",
+        choices=SUPPORTED_FORMATS,
+        help="Audio codec to extract; 'best' keeps the original track without re-encoding",
+    )
+    p_yt.add_argument(
+        "--quality",
+        default="192",
+        help="Preferred audio quality in kbps (ignored when --format best)",
+    )
+    p_yt.add_argument("--quiet", action="store_true", help="Disable progress output")
+    p_yt.set_defaults(func=_run_video)
 
     return parser
 

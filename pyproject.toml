@@ -13,6 +13,7 @@
   "jieba>=0.42.1",
    "soundfile>=0.12.1",
    "trafilatura>=1.8.0",
+   "yt-dlp>=2024.8.6",
  ]
  
  [project.scripts]

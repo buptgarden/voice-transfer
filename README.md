@@ -56,10 +56,26 @@
  uv run voice-transfer url "https://example.com" --insecure --output page.wav
  ```
  
+ ### 3) YouTube 音频下载（基于 `yt-dlp`）
+ 
+ 从 YouTube（以及 `yt-dlp` 支持的其它 1000+ 站点）下载视频的音频轨：
+ 
+ ```bash
+ uv run voice-transfer video "https://www.youtube.com/watch?v=XXXX" --output audio.mp3
+ ```
+ 
+ 常用参数：
+ 
+ - `--format`：`mp3`（默认）/ `m4a` / `wav` / `opus` / `flac` / `aac` / `best`（保留原始音轨，最快，不重编码）
+ - `--quality`：kbps 目标码率，默认 `192`（`--format best` 时忽略）
+ 
+ 需要系统上安装 [`ffmpeg`](https://ffmpeg.org/)：macOS 用户执行 `brew install ffmpeg` 即可。`--format best` 直接复用远端音轨，不会调用 ffmpeg。
+ 
  ## 运行原理概览
  
  - 文本处理：对长文本按段落切分，逐段送入 Kokoro 推理后拼接音频
  - 网页抽取：下载 HTML 后使用 `trafilatura` 抽取可读正文
+ - YouTube 音频：`yt-dlp` 抓取 bestaudio 流，可选 ffmpeg 转码
  - 音频输出：生成 24kHz 单声道 WAV
  
  ## 常见问题
